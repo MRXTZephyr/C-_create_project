@@ -1,0 +1,402 @@
+@model Project
+
+@{
+    ViewData["Title"] = "Create Project";
+}
+
+<h1>Create Project</h1>
+
+<!-- Step progress indicator -->
+<div class="mb-3">
+    <span id="stepIndicator" class="badge bg-primary fs-6">Step 1 of 5</span>
+</div>
+
+<form asp-action="Create"
+      method="post"
+      enctype="multipart/form-data"
+      id="projectForm">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <!-- ═══════════════════════════════════════════
+         STEP 1 — Project name, dates, priority
+    ═══════════════════════════════════════════ -->
+    <div class="wizard-step" id="step1">
+
+        <h4>Step 1 — Main Info</h4>
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Project Name</label>
+            <input asp-for="Name" class="form-control" required />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="StartDate" class="form-label">Start Date</label>
+            <input asp-for="StartDate" type="date" class="form-control" required />
+            <span asp-validation-for="StartDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="EndDate" class="form-label">End Date</label>
+            <input asp-for="EndDate" type="date" class="form-control" required />
+            <span asp-validation-for="EndDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Priority" class="form-label">Priority (1–10)</label>
+            <input asp-for="Priority" type="number" min="1" max="10"
+                   class="form-control" required />
+            <span asp-validation-for="Priority" class="text-danger"></span>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="nextStep(2)">
+            Next →
+        </button>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         STEP 2 — Customer and Executor companies
+    ═══════════════════════════════════════════ -->
+    <div class="wizard-step" id="step2" style="display:none;">
+
+        <h4>Step 2 — Companies</h4>
+
+        <div class="mb-3">
+            <label asp-for="CustomerCompany" class="form-label">Customer Company</label>
+            <input asp-for="CustomerCompany" class="form-control" required />
+            <span asp-validation-for="CustomerCompany" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ExecutorCompany" class="form-label">Executor Company</label>
+            <input asp-for="ExecutorCompany" class="form-control" required />
+            <span asp-validation-for="ExecutorCompany" class="text-danger"></span>
+        </div>
+
+        <button type="button" class="btn btn-secondary me-2" onclick="prevStep(1)">
+            ← Back
+        </button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(3)">
+            Next →
+        </button>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         STEP 3 — Choose Project Manager (AJAX search)
+    ═══════════════════════════════════════════ -->
+    <div class="wizard-step" id="step3" style="display:none;">
+
+        <h4>Step 3 — Project Manager</h4>
+
+        <div class="mb-3">
+            <label class="form-label">Search and select manager</label>
+            <input type="text"
+                   id="managerSearch"
+                   class="form-control"
+                   placeholder="Start typing a name..." />
+        </div>
+
+        <!-- AJAX results dropdown -->
+        <div id="managerSearchResults"
+             style="border:1px solid #ccc; border-radius:4px; max-height:200px;
+            overflow-y:auto; display:none;">
+        </div>
+
+        <!-- Shows the chosen manager name -->
+        <div id="selectedManagerDisplay" class="mt-2 text-success fw-bold"></div>
+
+        <!-- Hidden field that actually sends ManagerId to the server -->
+        <input type="hidden" id="managerIdInput" name="ManagerId" value="" />
+        <span id="managerError" class="text-danger" style="display:none;">
+            Please select a project manager.
+        </span>
+
+        <div class="mt-3">
+            <button type="button" class="btn btn-secondary me-2" onclick="prevStep(2)">
+                ← Back
+            </button>
+            <button type="button" class="btn btn-primary" onclick="nextStep(4)">
+                Next →
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         STEP 4 — Choose Employees (AJAX search)
+    ═══════════════════════════════════════════ -->
+    <div class="wizard-step" id="step4" style="display:none;">
+
+        <h4>Step 4 — Assign Employees</h4>
+
+        <div class="mb-3">
+            <label class="form-label">Search employees</label>
+            <input type="text"
+                   id="employeeSearch"
+                   class="form-control"
+                   placeholder="Start typing a name..." />
+        </div>
+
+        <!-- AJAX results -->
+        <div id="searchResults"
+             style="border:1px solid #ccc; border-radius:4px; max-height:200px;
+            overflow-y:auto; display:none;">
+        </div>
+
+        <h6 class="mt-3">Selected employees:</h6>
+        <div id="selectedEmployees"></div>
+
+        <div class="mt-3">
+            <button type="button" class="btn btn-secondary me-2" onclick="prevStep(3)">
+                ← Back
+            </button>
+            <button type="button" class="btn btn-primary" onclick="nextStep(5)">
+                Next →
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         STEP 5 — Upload project documents
+    ═══════════════════════════════════════════ -->
+    <div class="wizard-step" id="step5" style="display:none;">
+
+        <h4>Step 5 — Project Documents</h4>
+
+        <div id="dropZone"
+             style="border:2px dashed #6c757d; padding:40px; text-align:center;
+            border-radius:10px; background:#f8f9fa; cursor:pointer;
+            transition: background 0.2s;">
+            <p class="mb-1">📂 Drag &amp; Drop files here</p>
+            <p class="text-muted mb-0">or click to choose files</p>
+            <input type="file" id="fileInput" name="files" multiple hidden />
+        </div>
+
+        <div id="fileList" class="mt-3"></div>
+
+        <div class="mt-3">
+            <button type="button" class="btn btn-secondary me-2" onclick="prevStep(4)">
+                ← Back
+            </button>
+            <button type="submit" class="btn btn-success">
+                ✅ Create Project
+            </button>
+        </div>
+
+    </div>
+
+</form>
+
+@section Scripts {
+    <script>
+
+        // ─────────────────────────────────────────────
+        // WIZARD NAVIGATION
+        // ─────────────────────────────────────────────
+
+        function nextStep(step) {
+            const currentStep = step - 1;
+
+            // Special validation for step 3: manager must be selected
+            if (currentStep === 3) {
+                if (!document.getElementById("managerIdInput").value) {
+                    document.getElementById("managerError").style.display = "block";
+                    return;
+                }
+                document.getElementById("managerError").style.display = "none";
+            }
+
+            // Validate all required inputs in the current step
+            const currentDiv = document.getElementById("step" + currentStep);
+            const inputs = currentDiv.querySelectorAll("input[required], select[required]");
+            for (const input of inputs) {
+                if (!input.checkValidity()) {
+                    input.reportValidity();
+                    return;
+                }
+            }
+
+            // Show next step, hide all others
+            document.querySelectorAll(".wizard-step")
+                .forEach(x => x.style.display = "none");
+            document.getElementById("step" + step).style.display = "block";
+
+            // Update step indicator badge
+            document.getElementById("stepIndicator").textContent =
+                "Step " + step + " of 5";
+        }
+
+        function prevStep(step) {
+            document.querySelectorAll(".wizard-step")
+                .forEach(x => x.style.display = "none");
+            document.getElementById("step" + step).style.display = "block";
+
+            document.getElementById("stepIndicator").textContent =
+                "Step " + step + " of 5";
+        }
+
+        // ─────────────────────────────────────────────
+        // STEP 3 — Manager AJAX search
+        // ─────────────────────────────────────────────
+
+        document.getElementById("managerSearch")
+            .addEventListener("input", function () {
+                const term = this.value.trim();
+                const resultsBox = document.getElementById("managerSearchResults");
+
+                if (term.length < 2) {
+                    resultsBox.style.display = "none";
+                    resultsBox.innerHTML = "";
+                    return;
+                }
+
+                fetch("/Projects/SearchEmployees?term=" + encodeURIComponent(term))
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.length === 0) {
+                            resultsBox.innerHTML =
+                                "<div class='p-2 text-muted'>No results</div>";
+                        } else {
+                            resultsBox.innerHTML = data.map(e =>
+                                `<div class="p-2"
+                                          style="cursor:pointer;"
+                                          onmouseenter="this.style.background='#e9ecef'"
+                                          onmouseleave="this.style.background=''"
+                                          onclick="selectManager(${e.id}, '${e.text}')">
+                                        ${e.text}
+                                     </div>`
+                            ).join("");
+                        }
+                        resultsBox.style.display = "block";
+                    });
+            });
+
+        function selectManager(id, name) {
+            document.getElementById("managerIdInput").value = id;
+            document.getElementById("managerSearch").value = "";
+            document.getElementById("managerSearchResults").style.display = "none";
+            document.getElementById("managerError").style.display = "none";
+            document.getElementById("selectedManagerDisplay").innerHTML =
+                `✅ Manager: <strong>${name}</strong>
+                     <button type="button" class="btn btn-sm btn-outline-danger ms-2"
+                             onclick="clearManager()">✕ Remove</button>`;
+        }
+
+        function clearManager() {
+            document.getElementById("managerIdInput").value = "";
+            document.getElementById("selectedManagerDisplay").innerHTML = "";
+        }
+
+        // ─────────────────────────────────────────────
+        // STEP 4 — Employees AJAX search
+        // ─────────────────────────────────────────────
+
+        let selectedEmployees = [];
+
+        document.getElementById("employeeSearch")
+            .addEventListener("input", function () {
+                const term = this.value.trim();
+                const resultsBox = document.getElementById("searchResults");
+
+                if (term.length < 2) {
+                    resultsBox.style.display = "none";
+                    resultsBox.innerHTML = "";
+                    return;
+                }
+
+                fetch("/Projects/SearchEmployees?term=" + encodeURIComponent(term))
+                    .then(r => r.json())
+                    .then(data => {
+                        resultsBox.innerHTML = data.map(e =>
+                            `<div class="p-2"
+                                      style="cursor:pointer;"
+                                      onmouseenter="this.style.background='#e9ecef'"
+                                      onmouseleave="this.style.background=''"
+                                      onclick="addEmployee(${e.id}, '${e.text}')">
+                                    ${e.text}
+                                 </div>`
+                        ).join("") || "<div class='p-2 text-muted'>No results</div>";
+                        resultsBox.style.display = "block";
+                    });
+            });
+
+        function addEmployee(id, name) {
+            // Prevent adding the same employee twice
+            if (selectedEmployees.find(x => x.id === id)) return;
+            selectedEmployees.push({ id, name });
+            renderSelectedEmployees();
+            document.getElementById("searchResults").style.display = "none";
+            document.getElementById("employeeSearch").value = "";
+        }
+
+        function removeEmployee(id) {
+            selectedEmployees = selectedEmployees.filter(x => x.id !== id);
+            renderSelectedEmployees();
+        }
+
+        function renderSelectedEmployees() {
+            const container = document.getElementById("selectedEmployees");
+            container.innerHTML = selectedEmployees.map(e =>
+                `<div class="d-flex align-items-center gap-2 mb-1">
+                        <span>${e.name}</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                onclick="removeEmployee(${e.id})">✕</button>
+                        <input type="hidden" name="selectedEmployees" value="${e.id}" />
+                     </div>`
+            ).join("");
+        }
+
+        // ─────────────────────────────────────────────
+        // STEP 5 — Drag & Drop file uploader
+        // ─────────────────────────────────────────────
+
+        const dropZone = document.getElementById("dropZone");
+        const fileInput = document.getElementById("fileInput");
+        const fileList = document.getElementById("fileList");
+
+        // Click on the drop zone → open file picker
+        dropZone.addEventListener("click", () => fileInput.click());
+
+        dropZone.addEventListener("dragover", e => {
+            e.preventDefault();
+            dropZone.style.background = "#dee2e6";
+        });
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.style.background = "#f8f9fa";
+        });
+
+        dropZone.addEventListener("drop", e => {
+            e.preventDefault();
+            dropZone.style.background = "#f8f9fa";
+            fileInput.files = e.dataTransfer.files;
+            renderFiles();
+        });
+
+        fileInput.addEventListener("change", renderFiles);
+
+        function renderFiles() {
+            fileList.innerHTML = Array.from(fileInput.files).map(f =>
+                `<div class="d-flex align-items-center gap-2">
+                        <span>📄</span><span>${f.name}</span>
+                        <small class="text-muted">(${(f.size / 1024).toFixed(1)} KB)</small>
+                     </div>`
+            ).join("");
+        }
+
+        // Prevent accidental form submit on Enter key
+        document.getElementById("projectForm")
+            .addEventListener("keydown", function (e) {
+                if (e.key === "Enter") e.preventDefault();
+            });
+
+    </script>
+
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

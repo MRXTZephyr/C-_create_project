@@ -1,0 +1,15 @@
+# Build results
+bin/
+obj/
+
+# Visual Studio files
+.vs/
+*.user
+*.suo
+
+# Database file (опционально — можно убрать эту строку если хочешь загрузить app.db)
+app.db
+
+# OS files
+Thumbs.db
+.DS_Store

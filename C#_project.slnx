@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Элементы решения/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="C#_project.csproj" />
+  <Project Path="C#_project.Tests/C#_project.Tests.csproj" />
+</Solution>

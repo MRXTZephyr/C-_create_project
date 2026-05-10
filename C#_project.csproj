@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RootNamespace>C__project</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.26" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.26">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Data\" />
+		<Folder Include="ViewModels\" />
+		<Folder Include="wwwroot\uploads\" />
+	</ItemGroup>
+
+	<!-- Exclude the nested test project so it is not compiled as part of the main project -->
+	<ItemGroup>
+		<Compile Remove="C#_project.Tests\**" />
+		<Content Remove="C#_project.Tests\**" />
+		<EmbeddedResource Remove="C#_project.Tests\**" />
+		<None Remove="C#_project.Tests\**" />
+	</ItemGroup>
+
+</Project>

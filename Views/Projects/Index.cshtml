@@ -1,0 +1,119 @@
+@model IEnumerable<Project>
+
+@{
+    ViewData["Title"] = "Projects";
+}
+
+<h1>Projects</h1>
+
+<!-- Filter and sort form (GET request) -->
+<form method="get" class="mb-3">
+    <div class="row g-2">
+
+        <div class="col-md-2">
+            <input type="text"
+                   name="search"
+                   value="@Context.Request.Query["search"]"
+                   placeholder="Search by name"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-1">
+            <input type="number"
+                   name="priority"
+                   value="@Context.Request.Query["priority"]"
+                   placeholder="Priority"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Start date from</label>
+            <input type="date"
+                   name="startDateFrom"
+                   value="@Context.Request.Query["startDateFrom"]"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Start date to</label>
+            <input type="date"
+                   name="startDateTo"
+                   value="@Context.Request.Query["startDateTo"]"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Sort by</label>
+            <select name="sortOrder" class="form-control">
+                @{
+                    var cur = Context.Request.Query["sortOrder"].ToString();
+                }
+                <option value="" selected="@(cur == "" ? "selected" : null)">Name A→Z</option>
+                <option value="name_desc" selected="@(cur == "name_desc" ? "selected" : null)">Name Z→A</option>
+                <option value="priority_asc" selected="@(cur == "priority_asc" ? "selected" : null)">Priority low→high</option>
+                <option value="priority_desc" selected="@(cur == "priority_desc" ? "selected" : null)">Priority high→low</option>
+                <option value="startDate_asc" selected="@(cur == "startDate_asc" ? "selected" : null)">Start date oldest</option>
+                <option value="startDate_desc" selected="@(cur == "startDate_desc" ? "selected" : null)">Start date newest</option>
+            </select>
+        </div>
+
+        <div class="col-md-1 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Filter</button>
+        </div>
+
+        <div class="col-md-1 d-flex align-items-end">
+            <a href="/Projects" class="btn btn-secondary w-100">Reset</a>
+        </div>
+
+    </div>
+</form>
+
+<p>
+    <a asp-action="Create" class="btn btn-success">+ Create New</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Customer</th>
+            <th>Executor</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Priority</th>
+            <th>Manager</th>
+            <th>Employees</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.CustomerCompany</td>
+                <td>@item.ExecutorCompany</td>
+                <td>@item.StartDate.ToString("dd.MM.yyyy")</td>
+                <td>@item.EndDate.ToString("dd.MM.yyyy")</td>
+                <td>@item.Priority</td>
+                <td>
+                    @(item.Manager != null
+                        ? item.Manager.FirstName + " " + item.Manager.LastName
+                        : "—")
+                </td>
+                <td>
+                    @foreach (var pe in item.ProjectEmployees)
+                    {
+                        <div>@pe.Employee.FirstName @pe.Employee.LastName</div>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id"
+                       onclick="return confirm('Delete this project?')">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
